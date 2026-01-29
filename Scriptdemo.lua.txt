@@ -1,0 +1,134 @@
+-- ĐÃ SỬA: Link dẫn trực tiếp đến source của Rayfield
+local Rayfield = loadstring(game:HttpGet('https://raw.githubusercontent.com'))()
+
+-- Khởi tạo Window
+local Window = Rayfield:CreateWindow({
+   Name = "Banana Hub | Optimized Edition",
+   LoadingTitle = "Đang tải Banana Hub...",
+   LoadingSubtitle = "by AI Generator",
+   ConfigurationSaving = { Enabled = true, FolderName = "BananaHubConfig", FileName = "Main" },
+   KeySystem = false 
+})
+
+-- Biến Toàn Cục
+_G.AutoFarm = false
+_G.FastAttack = false
+_G.FarmDistance = 8
+_G.TweenSpeed = 60
+
+local RS = game:GetService("RunService")
+local TS = game:GetService("TweenService")
+local LP = game.Players.LocalPlayer
+
+-- [HÀM HỖ TRỢ]
+function getTarget()
+    local Closest = nil
+    local MaxDist = math.huge
+    local EnemyFolder = workspace:FindFirstChild("Enemies") or workspace:FindFirstChild("NPCs") or workspace:FindFirstChild("Mobs") or workspace
+    
+    for _, v in pairs(EnemyFolder:GetChildren()) do
+        if v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 and v:FindFirstChild("HumanoidRootPart") then
+            local Dist = (LP.Character.HumanoidRootPart.Position - v.HumanoidRootPart.Position).Magnitude
+            if Dist < MaxDist then
+                MaxDist = Dist
+                Closest = v
+            end
+        end
+    end
+    return Closest
+end
+
+function toTarget(targetCFrame)
+    if not LP.Character or not LP.Character:FindFirstChild("HumanoidRootPart") then return end
+    local hrp = LP.Character.HumanoidRootPart
+    local dist = (hrp.Position - targetCFrame.Position).Magnitude
+    
+    if dist > 3 then
+        TS:Create(hrp, TweenInfo.new(dist/_G.TweenSpeed, Enum.EasingStyle.Linear), {CFrame = targetCFrame}):Play()
+    end
+end
+
+function doFastAttack()
+    local tool = LP.Character:FindFirstChildOfClass("Tool") or LP.Backpack:FindFirstChildOfClass("Tool")
+    if tool then
+        if not LP.Character:FindFirstChild(tool.Name) then
+            LP.Character.Humanoid:EquipTool(tool)
+        end
+        tool:Activate()
+    end
+end
+
+-- Noclip
+RS.Stepped:Connect(function()
+    if _G.AutoFarm and LP.Character then
+        for _, part in pairs(LP.Character:GetChildren()) do
+            if part:IsA("BasePart") then part.CanCollide = false end
+        end
+    end
+end)
+
+-- Anti-AFK
+if getconnections then
+    for _, v in pairs(getconnections(LP.Idled)) do v:Disable() end
+end
+
+-- [GIAO DIỆN UI]
+local MainTab = Window:CreateTab("⚡ Fast Farm", 4483362458)
+
+MainTab:CreateToggle({
+   Name = "AUTO FARM (Banana Style)",
+   CurrentValue = false,
+   Flag = "AutoFarmFlag",
+   Callback = function(Value)
+      _G.AutoFarm = Value
+      
+      task.spawn(function()
+          while _G.AutoFarm do
+              local success, err = pcall(function()
+                  local monster = getTarget()
+                  if monster then
+                      local farmPos = monster.HumanoidRootPart.CFrame * CFrame.new(0, _G.FarmDistance, 0) * CFrame.Angles(math.rad(-90), 0, 0)
+                      toTarget(farmPos)
+                      doFastAttack()
+                  end
+              end)
+              task.wait(0.1) 
+          end
+      end)
+   end,
+})
+
+local ConfigSection = MainTab:CreateSection("Cài đặt")
+
+MainTab:CreateSlider({
+   Name = "Khoảng cách đứng",
+   Range = {0, 20},
+   Increment = 1,
+   CurrentValue = 8,
+   Callback = function(Value) _G.FarmDistance = Value end,
+})
+
+MainTab:CreateSlider({
+   Name = "Tốc độ bay",
+   Range = {10, 300},
+   Increment = 10,
+   CurrentValue = 60,
+   Callback = function(Value) _G.TweenSpeed = Value end,
+})
+
+local MiscTab = Window:CreateTab("⚙️ Khác", 4483362458)
+
+MiscTab:CreateToggle({
+   Name = "Giảm Lag",
+   CurrentValue = false,
+   Callback = function(Value)
+      game:GetService("RunService"):Set3dRenderingEnabled(not Value)
+   end,
+})
+
+Rayfield:Notify({
+   Title = "Banana Hub Ready",
+   Content = "Script đã OK! Chúc bạn farm vui vẻ.",
+   Duration = 5,
+   Image = 4483362458,
+})
